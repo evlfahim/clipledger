@@ -30,7 +30,7 @@ Core logic lives in a framework-agnostic TypeScript package (clipledger-core) wi
 ## Steps
 - [x] 1. Scaffold npm workspace: clipledger-core (TS), clipledger-cli, clipledger-web; add vitest and a failing smoke test
 - [x] 2. Implement core data model (Entry: id, content, type, source, url, timestamp, pinned, expiresAt) and SQLite persistence with tests
-- [ ] 3. Implement capture/ingest API: addEntry with provenance (source app, window title, URL) and dedupe logic
+- [x] 3. Implement capture/ingest API: addEntry with provenance (source app, window title, URL) and dedupe logic
 - [ ] 4. Implement pin/unpin and expiry logic (TTL per entry, purge command) with tests
 - [ ] 5. Implement search (case-insensitive regex) and list/filter (pinned, expired, by source) with tests
 - [ ] 6. Implement private mode and sensitive-content masking (regex for tokens/passwords) with tests

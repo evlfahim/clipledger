@@ -60,3 +60,50 @@ describe('ClipLedgerStore', () => {
     store = new ClipLedgerStore(join(dir, 'test.db'));
   });
 });
+
+describe('capture/ingest with provenance and dedupe', () => {
+  let dir: string;
+  let store: ClipLedgerStore;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'clipledger-'));
+    store = new ClipLedgerStore(join(dir, 'test.db'));
+  });
+
+  afterEach(() => {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('stores provenance (source app, window title, URL)', () => {
+    const e = store.addEntry({
+      content: 'hello',
+      source: 'firefox',
+      windowTitle: 'Example - Firefox',
+      url: 'https://example.com',
+    });
+    const got = store.getEntry(e.id);
+    expect(got?.source).toBe('firefox');
+    expect(got?.windowTitle).toBe('Example - Firefox');
+    expect(got?.url).toBe('https://example.com');
+  });
+
+  it('dedupes identical content+type by default', () => {
+    const a = store.addEntry({ content: 'dup', source: 'app1' });
+    const b = store.addEntry({ content: 'dup', source: 'app2' });
+    expect(b.id).toBe(a.id);
+    expect(store.list().length).toBe(1);
+  });
+
+  it('does not dedupe across different types', () => {
+    store.addEntry({ content: 'x', type: 'text' });
+    store.addEntry({ content: 'x', type: 'html' });
+    expect(store.list().length).toBe(2);
+  });
+
+  it('dedupe:false inserts duplicates', () => {
+    store.addEntry({ content: 'dup' });
+    store.addEntry({ content: 'dup' }, { dedupe: false });
+    expect(store.list().length).toBe(2);
+  });
+});

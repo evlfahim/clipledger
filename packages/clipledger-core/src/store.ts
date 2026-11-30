@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS entries (
   expires_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_entries_timestamp ON entries(timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_entries_content_type ON entries(content, type);
 `;
 
 interface Row {
@@ -43,6 +44,11 @@ function rowToEntry(r: Row): Entry {
   };
 }
 
+export interface AddEntryOptions {
+  /** When true (default), an identical content+type entry is not re-inserted; the existing entry is returned. */
+  dedupe?: boolean;
+}
+
 export class ClipLedgerStore {
   private db: Database.Database;
 
@@ -52,14 +58,24 @@ export class ClipLedgerStore {
     this.db.exec(SCHEMA);
   }
 
-  addEntry(input: NewEntry): Entry {
+  addEntry(input: NewEntry, opts: AddEntryOptions = {}): Entry {
     if (!input || typeof input.content !== 'string' || input.content.length === 0) {
       throw new Error('content is required');
     }
+    const dedupe = opts.dedupe ?? true;
+    const type = input.type ?? 'text';
+
+    if (dedupe) {
+      const existing = this.db.prepare(
+        'SELECT * FROM entries WHERE content = ? AND type = ? ORDER BY timestamp DESC LIMIT 1'
+      ).get(input.content, type) as Row | undefined;
+      if (existing) return rowToEntry(existing);
+    }
+
     const entry: Entry = {
       id: randomUUID(),
       content: input.content,
-      type: input.type ?? 'text',
+      type,
       source: input.source ?? null,
       windowTitle: input.windowTitle ?? null,
       url: input.url ?? null,
