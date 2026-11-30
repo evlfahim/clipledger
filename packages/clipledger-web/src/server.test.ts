@@ -108,3 +108,14 @@ describe('validation', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('startWebServer EADDRINUSE', () => {
+  it('rejects with a readable message', async () => {
+    const { startWebServer } = await import('./server.js');
+    const first = await startWebServer({ dbPath: ':memory:', port: 0, host: '127.0.0.1' });
+    await expect(startWebServer({ dbPath: ':memory:', port: first.port, host: '127.0.0.1' }))
+      .rejects.toThrow(/already in use/);
+    await new Promise(r => first.server.close(r));
+    first.core.close();
+  });
+});

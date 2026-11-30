@@ -181,7 +181,10 @@ export function startWebServer(opts: WebServerOptions = {}): Promise<{ server: S
   const port = opts.port ?? 4173;
   const host = opts.host ?? '127.0.0.1';
   return new Promise((resolve, reject) => {
-    server.once('error', reject);
+    server.once('error', (err: NodeJS.ErrnoException) => {
+      if (err.code === 'EADDRINUSE') reject(new Error(`Port ${port} is already in use (host ${host}). Set PORT or pass a different port.`));
+      else reject(err);
+    });
     server.listen(port, host, () => {
       const addr = server.address();
       const actual = typeof addr === 'object' && addr ? addr.port : port;
@@ -200,5 +203,8 @@ if (isMain) {
     console.log(`ClipLedger web UI on http://${host}:${port}`);
     console.log(`DB: ${dbPath}`);
     process.on('SIGINT', () => { server.close(); process.exit(0); });
+  }).catch((err) => {
+    console.error(`clipledger-web: ${err.message}`);
+    process.exit(1);
   });
 }

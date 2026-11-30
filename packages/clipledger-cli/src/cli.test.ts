@@ -79,3 +79,19 @@ describe('list --json shape', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 });
+
+describe('expire with missing id', () => {
+  it('errors cleanly instead of purging', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'clipledger-exp-'));
+    const db = join(dir, 't.db');
+    const env = { ...process.env, CLIPLEDGER_DB: db };
+    const cli = join(fileURLToPath(import.meta.url), '..', '..', 'dist', 'cli.js');
+    execFileSync(process.execPath, [cli, 'add', 'x', '--ttl', '1'], { env, encoding: 'utf8' });
+    let err: any;
+    try { execFileSync(process.execPath, [cli, 'expire', '--ttl', '5000'], { env, encoding: 'utf8', stdio: 'pipe' }); }
+    catch (e) { err = e; }
+    expect(err).toBeTruthy();
+    expect(String(err.stderr)).toMatch(/id required/);
+    rmSync(dir, { recursive: true, force: true });
+  });
+});

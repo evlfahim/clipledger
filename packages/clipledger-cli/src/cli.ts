@@ -156,12 +156,13 @@ async function main(): Promise<void> {
         return;
       }
       case 'expire': {
-        if (flags.purge === true || positional.length === 0) {
+        if (flags.purge === true) {
           const ids = core.purgeExpired();
           console.log(`purged ${ids.length} expired entr${ids.length === 1 ? 'y' : 'ies'}`);
           return;
         }
         const id = positional[0];
+        if (!id) { console.error('expire: id required (or use --purge)'); process.exitCode = 1; return; }
         if (flags.clear === true) {
           const e = core.setExpiry(id, null);
           if (!e) { console.error(`not found: ${id}`); process.exitCode = 1; return; }
@@ -170,7 +171,7 @@ async function main(): Promise<void> {
         }
         if (typeof flags.ttl === 'string') {
           const ttl = Number(flags.ttl);
-          if (isNaN(ttl)) { console.error('invalid --ttl'); process.exitCode = 1; return; }
+          if (isNaN(ttl) || ttl < 0) { console.error('expire: --ttl must be a non-negative number'); process.exitCode = 1; return; }
           const e = core.setExpiry(id, Date.now() + ttl);
           if (!e) { console.error(`not found: ${id}`); process.exitCode = 1; return; }
           console.log(`set expiry on ${e.id} (${fmtTime(e.expiresAt!)})`);

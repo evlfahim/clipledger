@@ -41,4 +41,4 @@ Core logic lives in a framework-agnostic TypeScript package (clipledger-core) wi
 - [x] 11. Persist privateMode in the SQLite store (e.g. a settings table) so CLI invocations share it
 - [x] 12. Make web server default port 4173 in startWebServer() and align CLI list --json shape with the web API
 - [x] 13. Return 400 with clean messages for invalid regex/JSON/negative ttlMs and validate list --limit
-- [ ] 14. Error cleanly on expire with missing id and handle EADDRINUSE with a readable message
+- [x] 14. Error cleanly on expire with missing id and handle EADDRINUSE with a readable message
