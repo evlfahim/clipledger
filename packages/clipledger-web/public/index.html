@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipLedger</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>ClipLedger</h1>
+  <div class="controls">
+    <input id="search" type="search" placeholder="Search history (regex)…" autocomplete="off">
+    <button id="private-toggle" title="Toggle private mode (masks sensitive content)">🔒 Private</button>
+    <button id="purge-btn" title="Purge expired unpinned entries">Purge expired</button>
+  </div>
+</header>
+<main>
+  <section id="list" aria-live="polite"></section>
+  <div id="empty" hidden>No entries yet. Add one via the CLI or the API.</div>
+</main>
+<footer><span id="status"></span></footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
