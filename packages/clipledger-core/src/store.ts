@@ -47,6 +47,8 @@ function rowToEntry(r: Row): Entry {
 export interface AddEntryOptions {
   /** When true (default), an identical content+type entry is not re-inserted; the existing entry is returned. */
   dedupe?: boolean;
+  /** Time-to-live in milliseconds; sets expiresAt = timestamp + ttlMs (unless expiresAt is already set). */
+  ttlMs?: number;
 }
 
 export class ClipLedgerStore {
@@ -81,7 +83,7 @@ export class ClipLedgerStore {
       url: input.url ?? null,
       timestamp: input.timestamp ?? Date.now(),
       pinned: input.pinned ?? false,
-      expiresAt: input.expiresAt ?? null,
+      expiresAt: input.expiresAt ?? (opts.ttlMs != null ? (input.timestamp ?? Date.now()) + opts.ttlMs : null),
     };
     this.db.prepare(
       `INSERT INTO entries (id, content, type, source, window_title, url, timestamp, pinned, expires_at)
@@ -112,6 +114,34 @@ export class ClipLedgerStore {
       'SELECT * FROM entries ORDER BY timestamp DESC LIMIT ? OFFSET ?'
     ).all(limit, offset) as Row[];
     return rows.map(rowToEntry);
+  }
+
+  pinEntry(id: string, pinned = true): Entry | null {
+    const e = this.getEntry(id);
+    if (!e) return null;
+    this.db.prepare('UPDATE entries SET pinned = ? WHERE id = ?').run(pinned ? 1 : 0, id);
+    return { ...e, pinned };
+  }
+
+  setExpiry(id: string, expiresAt: number | null): Entry | null {
+    const e = this.getEntry(id);
+    if (!e) return null;
+    this.db.prepare('UPDATE entries SET expires_at = ? WHERE id = ?').run(expiresAt, id);
+    return { ...e, expiresAt };
+  }
+
+  isExpired(entry: Entry, now = Date.now()): boolean {
+    return entry.expiresAt != null && entry.expiresAt <= now;
+  }
+
+  purgeExpired(now = Date.now()): string[] {
+    const rows = this.db.prepare(
+      'SELECT id FROM entries WHERE expires_at IS NOT NULL AND expires_at <= ? AND pinned = 0'
+    ).all(now) as { id: string }[];
+    const ids = rows.map(r => r.id);
+    const del = this.db.prepare('DELETE FROM entries WHERE id = ?');
+    for (const id of ids) del.run(id);
+    return ids;
   }
 
   deleteEntry(id: string): boolean {

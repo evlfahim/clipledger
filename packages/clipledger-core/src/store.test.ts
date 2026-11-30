@@ -107,3 +107,64 @@ describe('capture/ingest with provenance and dedupe', () => {
     expect(store.list().length).toBe(2);
   });
 });
+
+describe('pin/unpin and expiry', () => {
+  let dir: string;
+  let store: ClipLedgerStore;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'clipledger-'));
+    store = new ClipLedgerStore(join(dir, 'test.db'));
+  });
+
+  afterEach(() => {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('pins and unpins an entry', () => {
+    const e = store.addEntry({ content: 'p' });
+    expect(store.pinEntry(e.id, true)?.pinned).toBe(true);
+    expect(store.getEntry(e.id)?.pinned).toBe(true);
+    expect(store.pinEntry(e.id, false)?.pinned).toBe(false);
+    expect(store.pinEntry('nope')).toBeNull();
+  });
+
+  it('sets expiresAt via ttlMs', () => {
+    const e = store.addEntry({ content: 't', timestamp: 1000 }, { ttlMs: 500 });
+    expect(e.expiresAt).toBe(1500);
+  });
+
+  it('explicit expiresAt wins over ttlMs', () => {
+    const e = store.addEntry({ content: 't2', timestamp: 1000, expiresAt: 9999 }, { ttlMs: 500 });
+    expect(e.expiresAt).toBe(9999);
+  });
+
+  it('setExpiry updates and clears expiry', () => {
+    const e = store.addEntry({ content: 's' });
+    expect(store.setExpiry(e.id, 1234)?.expiresAt).toBe(1234);
+    expect(store.setExpiry(e.id, null)?.expiresAt).toBeNull();
+    expect(store.setExpiry('nope', 1)).toBeNull();
+  });
+
+  it('isExpired compares against now', () => {
+    const e = store.addEntry({ content: 'i', expiresAt: 100 });
+    expect(store.isExpired(e, 100)).toBe(true);
+    expect(store.isExpired(e, 99)).toBe(false);
+    expect(store.isExpired({ ...e, expiresAt: null })).toBe(false);
+  });
+
+  it('purgeExpired removes stale unpinned entries, keeps pinned and fresh', () => {
+    const stale = store.addEntry({ content: 'stale', expiresAt: 100 });
+    const pinnedStale = store.addEntry({ content: 'pinned-stale', expiresAt: 100, pinned: true });
+    const fresh = store.addEntry({ content: 'fresh', expiresAt: 9999 });
+    const noExp = store.addEntry({ content: 'no-exp' });
+    const purged = store.purgeExpired(500);
+    expect(purged).toContain(stale.id);
+    expect(purged).not.toContain(pinnedStale.id);
+    expect(purged).not.toContain(fresh.id);
+    expect(purged).not.toContain(noExp.id);
+    expect(store.getEntry(stale.id)).toBeNull();
+    expect(store.getEntry(pinnedStale.id)).not.toBeNull();
+  });
+});

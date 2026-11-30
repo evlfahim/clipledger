@@ -14,6 +14,10 @@ export interface ClipLedgerCore {
   list(opts?: { limit?: number; offset?: number }): Entry[];
   getEntry(id: string): Entry | null;
   deleteEntry(id: string): boolean;
+  pinEntry(id: string, pinned?: boolean): Entry | null;
+  setExpiry(id: string, expiresAt: number | null): Entry | null;
+  isExpired(entry: Entry, now?: number): boolean;
+  purgeExpired(now?: number): string[];
   close(): void;
 }
 
@@ -25,6 +29,10 @@ export function createCore(dbPath = ':memory:'): ClipLedgerCore {
     list: (opts) => store.list(opts),
     getEntry: (id) => store.getEntry(id),
     deleteEntry: (id) => store.deleteEntry(id),
+    pinEntry: (id, pinned) => store.pinEntry(id, pinned),
+    setExpiry: (id, expiresAt) => store.setExpiry(id, expiresAt),
+    isExpired: (entry, now) => store.isExpired(entry, now),
+    purgeExpired: (now) => store.purgeExpired(now),
     close: () => store.close(),
   };
 }
