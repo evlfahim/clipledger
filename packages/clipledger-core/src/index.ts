@@ -1,6 +1,7 @@
 export const VERSION = '0.1.0';
 
 export type { Entry, NewEntry, EntryType } from './types.js';
+export { maskSensitive, isSensitive } from './masking.js';
 export { ClipLedgerStore } from './store.js';
 export type { AddEntryOptions, ListOptions, SearchOptions } from './store.js';
 
@@ -8,6 +9,7 @@ import { ClipLedgerStore } from './store.js';
 import type { AddEntryOptions } from './store.js';
 import type { Entry, NewEntry } from './types.js';
 import type { ListOptions, SearchOptions } from './store.js';
+import { maskSensitive } from './masking.js';
 
 export interface ClipLedgerCore {
   readonly version: string;
@@ -20,22 +22,29 @@ export interface ClipLedgerCore {
   setExpiry(id: string, expiresAt: number | null): Entry | null;
   isExpired(entry: Entry, now?: number): boolean;
   purgeExpired(now?: number): string[];
+  setPrivateMode(enabled: boolean): void;
+  isPrivateMode(): boolean;
   close(): void;
 }
 
 export function createCore(dbPath = ':memory:'): ClipLedgerCore {
   const store = new ClipLedgerStore(dbPath);
+  let privateMode = false;
+  const mask = (e: Entry): Entry => privateMode ? { ...e, content: maskSensitive(e.content) } : e;
+  const maskAll = (es: Entry[]): Entry[] => es.map(mask);
   return {
     version: VERSION,
-    addEntry: (input, opts) => store.addEntry(input, opts),
-    list: (opts) => store.list(opts),
-    search: (pattern, opts) => store.search(pattern, opts),
-    getEntry: (id) => store.getEntry(id),
+    addEntry: (input, opts) => mask(store.addEntry(input, opts)),
+    list: (opts) => maskAll(store.list(opts)),
+    search: (pattern, opts) => maskAll(store.search(pattern, opts)),
+    getEntry: (id) => { const e = store.getEntry(id); return e ? mask(e) : null; },
     deleteEntry: (id) => store.deleteEntry(id),
-    pinEntry: (id, pinned) => store.pinEntry(id, pinned),
-    setExpiry: (id, expiresAt) => store.setExpiry(id, expiresAt),
+    pinEntry: (id, pinned) => { const e = store.pinEntry(id, pinned); return e ? mask(e) : null; },
+    setExpiry: (id, expiresAt) => { const e = store.setExpiry(id, expiresAt); return e ? mask(e) : null; },
     isExpired: (entry, now) => store.isExpired(entry, now),
     purgeExpired: (now) => store.purgeExpired(now),
+    setPrivateMode: (enabled) => { privateMode = enabled; },
+    isPrivateMode: () => privateMode,
     close: () => store.close(),
   };
 }
