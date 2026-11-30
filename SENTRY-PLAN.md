@@ -28,7 +28,7 @@ TypeScript + Node.js (core library), local web UI (plain HTML/CSS/JS or minimal 
 Core logic lives in a framework-agnostic TypeScript package (clipledger-core) with a clean API (addEntry, list, pin, expire, search, export); the web UI and CLI are thin adapters, so it can be wrapped as a browser extension (Manifest V3 content script + popup) or a desktop tray app by reusing the same core.
 
 ## Steps
-- [ ] 1. Scaffold npm workspace: clipledger-core (TS), clipledger-cli, clipledger-web; add vitest and a failing smoke test
+- [x] 1. Scaffold npm workspace: clipledger-core (TS), clipledger-cli, clipledger-web; add vitest and a failing smoke test
 - [ ] 2. Implement core data model (Entry: id, content, type, source, url, timestamp, pinned, expiresAt) and SQLite persistence with tests
 - [ ] 3. Implement capture/ingest API: addEntry with provenance (source app, window title, URL) and dedupe logic
 - [ ] 4. Implement pin/unpin and expiry logic (TTL per entry, purge command) with tests

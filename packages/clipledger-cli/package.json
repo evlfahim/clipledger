@@ -1,0 +1,21 @@
+{
+  "name": "clipledger-cli",
+  "version": "0.1.0",
+  "description": "CLI adapter for clipledger-core",
+  "type": "module",
+  "bin": {
+    "clipledger": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "clipledger-core": "0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
