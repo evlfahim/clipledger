@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, normalize } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createCore, type ClipLedgerCore } from 'clipledger-core';
+import { createCore, ValidationError, type ClipLedgerCore } from 'clipledger-core';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(__dirname, '..', 'public');
@@ -72,7 +72,8 @@ export function createWebServer(opts: WebServerOptions = {}): { server: Server; 
 
       res.writeHead(404); res.end('not found');
     } catch (err) {
-      sendJson(res, 500, { error: (err as Error).message });
+      if (err instanceof ValidationError) sendJson(res, 400, { error: err.message });
+      else sendJson(res, 500, { error: (err as Error).message });
     }
   });
 
@@ -94,9 +95,17 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, co
     const source = q.get('source');
     if (source) opts.source = source;
     const limit = q.get('limit');
-    if (limit) opts.limit = Math.min(500, Math.max(1, parseInt(limit, 10) || 100));
+    if (limit != null) {
+      const n = Number(limit);
+      if (!Number.isInteger(n) || n < 1) throw new ValidationError('limit must be a positive integer');
+      opts.limit = Math.min(500, n);
+    }
     const offset = q.get('offset');
-    if (offset) opts.offset = Math.max(0, parseInt(offset, 10) || 0);
+    if (offset != null) {
+      const n = Number(offset);
+      if (!Number.isInteger(n) || n < 0) throw new ValidationError('offset must be a non-negative integer');
+      opts.offset = n;
+    }
     const pattern = q.get('q');
     const entries = pattern ? core.search(pattern, opts as never) : core.list(opts as never);
     sendJson(res, 200, { entries, privateMode: core.isPrivateMode() });
@@ -104,7 +113,12 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, co
   }
 
   if (req.method === 'POST' && path === '/api/entries') {
-    const body = JSON.parse(await readBody(req) || '{}');
+    let body: any;
+    try { body = JSON.parse(await readBody(req) || '{}'); }
+    catch (err) { sendJson(res, 400, { error: `Invalid JSON body: ${(err as Error).message}` }); return; }
+    if (body == null || typeof body !== 'object' || Array.isArray(body)) { sendJson(res, 400, { error: 'JSON body must be an object' }); return; }
+    if (body.ttlMs != null && (typeof body.ttlMs !== 'number' || !isFinite(body.ttlMs) || body.ttlMs < 0)) { sendJson(res, 400, { error: 'ttlMs must be a non-negative number' }); return; }
+    if (body.content == null || typeof body.content !== 'string' || body.content.length === 0) { sendJson(res, 400, { error: 'content is required' }); return; }
     const entry = core.addEntry({
       content: body.content,
       type: body.type,
@@ -121,7 +135,11 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, co
   const pinMatch = path.match(/^\/api\/entries\/([^/]+)\/pin$/);
   if (req.method === 'POST' && pinMatch) {
     const body = await readBody(req);
-    const pinned = body ? (JSON.parse(body).pinned ?? true) : true;
+    let pinned = true;
+    if (body) {
+      try { pinned = JSON.parse(body).pinned ?? true; }
+      catch (err) { sendJson(res, 400, { error: `Invalid JSON body: ${(err as Error).message}` }); return; }
+    }
     const entry = core.pinEntry(pinMatch[1], pinned);
     if (!entry) { sendJson(res, 404, { error: 'not found' }); return; }
     sendJson(res, 200, { entry });
@@ -147,7 +165,9 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, co
   }
 
   if (req.method === 'POST' && path === '/api/private') {
-    const body = JSON.parse(await readBody(req) || '{}');
+    let body: any;
+    try { body = JSON.parse(await readBody(req) || '{}'); }
+    catch (err) { sendJson(res, 400, { error: `Invalid JSON body: ${(err as Error).message}` }); return; }
     core.setPrivateMode(!!body.enabled);
     sendJson(res, 200, { privateMode: core.isPrivateMode() });
     return;

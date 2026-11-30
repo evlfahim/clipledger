@@ -2,6 +2,24 @@ import Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import type { Entry, NewEntry } from './types.js';
 
+export class ValidationError extends Error {
+  constructor(message: string) { super(message); this.name = 'ValidationError'; }
+}
+
+function validateLimit(limit: unknown): void {
+  if (limit == null) return;
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1) {
+    throw new ValidationError('limit must be a positive integer');
+  }
+}
+
+function validateOffset(offset: unknown): void {
+  if (offset == null) return;
+  if (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0) {
+    throw new ValidationError('offset must be a non-negative integer');
+  }
+}
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS entries (
   id TEXT PRIMARY KEY,
@@ -86,6 +104,9 @@ export class ClipLedgerStore {
     }
     const dedupe = opts.dedupe ?? true;
     const type = input.type ?? 'text';
+    if (opts.ttlMs != null && (typeof opts.ttlMs !== 'number' || !isFinite(opts.ttlMs) || opts.ttlMs < 0)) {
+      throw new ValidationError('ttlMs must be a non-negative number');
+    }
 
     if (dedupe) {
       const existing = this.db.prepare(
@@ -140,6 +161,7 @@ export class ClipLedgerStore {
   }
 
   list(opts: ListOptions = {}, now = Date.now()): Entry[] {
+    validateLimit(opts.limit); validateOffset(opts.offset);
     const limit = opts.limit ?? 100;
     const offset = opts.offset ?? 0;
     const { where, params } = this.buildWhere(opts, now);
@@ -150,12 +172,13 @@ export class ClipLedgerStore {
   }
 
   search(pattern: string, opts: Omit<ListOptions, 'pattern'> = {}, now = Date.now()): Entry[] {
+    validateLimit(opts.limit); validateOffset(opts.offset);
     if (!pattern) return this.list(opts, now);
     let re: RegExp;
     try {
       re = new RegExp(pattern, 'i');
     } catch (err) {
-      throw new Error(`Invalid regex pattern: ${(err as Error).message}`);
+      throw new ValidationError(`Invalid regex pattern: ${(err as Error).message}`);
     }
     const { where, params } = this.buildWhere(opts, now);
     const rows = this.db.prepare(

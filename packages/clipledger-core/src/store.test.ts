@@ -234,3 +234,22 @@ describe('settings persistence', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 });
+
+describe('validation', () => {
+  it('rejects negative ttlMs', () => {
+    const s = new ClipLedgerStore(':memory:');
+    expect(() => s.addEntry({ content: 'x' }, { ttlMs: -1 })).toThrow(/ttlMs/);
+    s.close();
+  });
+  it('rejects invalid limit', () => {
+    const s = new ClipLedgerStore(':memory:');
+    expect(() => s.list({ limit: 0 })).toThrow(/limit/);
+    expect(() => s.list({ limit: 1.5 })).toThrow(/limit/);
+    s.close();
+  });
+  it('rejects invalid regex', () => {
+    const s = new ClipLedgerStore(':memory:');
+    expect(() => s.search('[')).toThrow(/regex/i);
+    s.close();
+  });
+});

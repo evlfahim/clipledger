@@ -2,7 +2,7 @@ export const VERSION = '0.1.0';
 
 export type { Entry, NewEntry, EntryType } from './types.js';
 export { maskSensitive, isSensitive } from './masking.js';
-export { ClipLedgerStore } from './store.js';
+export { ClipLedgerStore, ValidationError } from './store.js';
 export type { ExportPayload, ImportResult } from './store.js';
 export type { AddEntryOptions, ListOptions, SearchOptions } from './store.js';
 

@@ -71,3 +71,40 @@ describe('clipledger-web server', () => {
     expect(data.privateMode).toBe(true);
   });
 });
+
+describe('validation', () => {
+  let server: Server;
+  let core: ClipLedgerCore;
+  let base: string;
+  beforeEach(async () => {
+    const built = createWebServer({ dbPath: ':memory:' });
+    server = built.server; core = built.core;
+    await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
+    const addr = server.address();
+    base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+  });
+  afterEach(async () => { await new Promise(r => server.close(r)); core.close(); });
+
+  it('returns 400 for invalid regex', async () => {
+    const res = await fetch(`${base}/api/entries?q=[`);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/regex/i);
+  });
+  it('returns 400 for malformed JSON body', async () => {
+    const res = await fetch(`${base}/api/entries`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad' });
+    expect(res.status).toBe(400);
+  });
+  it('returns 400 for negative ttlMs', async () => {
+    const res = await fetch(`${base}/api/entries`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: 'x', ttlMs: -5 }) });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/ttlMs/);
+  });
+  it('returns 400 for invalid limit', async () => {
+    const res = await fetch(`${base}/api/entries?limit=abc`);
+    expect(res.status).toBe(400);
+  });
+  it('returns 400 for missing content', async () => {
+    const res = await fetch(`${base}/api/entries`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+    expect(res.status).toBe(400);
+  });
+});

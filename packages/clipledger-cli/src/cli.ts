@@ -88,6 +88,7 @@ async function main(): Promise<void> {
         if (!content) { console.error('add: content required'); process.exitCode = 1; return; }
         const type = (typeof flags.type === 'string' ? flags.type : 'text') as Entry['type'];
         const ttlMs = typeof flags.ttl === 'string' ? Number(flags.ttl) : undefined;
+        if (ttlMs != null && (!isFinite(ttlMs) || ttlMs < 0)) { console.error('add: --ttl must be a non-negative number'); process.exitCode = 1; return; }
         const entry = core.addEntry(
           {
             content,
@@ -109,8 +110,16 @@ async function main(): Promise<void> {
         if (flags.expired === true) opts.expired = true;
         if (flags.fresh === true) opts.expired = false;
         if (typeof flags.source === 'string') opts.source = flags.source;
-        if (typeof flags.limit === 'string') opts.limit = Number(flags.limit);
-        if (typeof flags.offset === 'string') opts.offset = Number(flags.offset);
+        if (typeof flags.limit === 'string') {
+          const n = Number(flags.limit);
+          if (!Number.isInteger(n) || n < 1) { console.error('list: --limit must be a positive integer'); process.exitCode = 1; return; }
+          opts.limit = n;
+        }
+        if (typeof flags.offset === 'string') {
+          const n = Number(flags.offset);
+          if (!Number.isInteger(n) || n < 0) { console.error('list: --offset must be a non-negative integer'); process.exitCode = 1; return; }
+          opts.offset = n;
+        }
         const entries = core.list(opts as never);
         if (flags.json === true) printJson(entries, core);
         else if (entries.length === 0) console.log('(no entries)');
@@ -124,8 +133,14 @@ async function main(): Promise<void> {
         if (flags.pinned === true) opts.pinned = true;
         if (flags.unpinned === true) opts.pinned = false;
         if (typeof flags.source === 'string') opts.source = flags.source;
-        if (typeof flags.limit === 'string') opts.limit = Number(flags.limit);
-        const entries = core.search(pattern, opts as never);
+        if (typeof flags.limit === 'string') {
+          const n = Number(flags.limit);
+          if (!Number.isInteger(n) || n < 1) { console.error('search: --limit must be a positive integer'); process.exitCode = 1; return; }
+          opts.limit = n;
+        }
+        let entries;
+        try { entries = core.search(pattern, opts as never); }
+        catch (err) { console.error(`search: ${(err as Error).message}`); process.exitCode = 1; return; }
         if (flags.json === true) printJson(entries, core);
         else if (entries.length === 0) console.log('(no matches)');
         else entries.forEach(printEntry);
