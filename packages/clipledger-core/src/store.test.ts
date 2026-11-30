@@ -220,3 +220,17 @@ describe('search and filters', () => {
     expect(store.search('item', { offset: 4 }).length).toBe(1);
   });
 });
+
+describe('settings persistence', () => {
+  it('persists privateMode across store instances', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'clipledger-settings-'));
+    const path = join(dir, 'test.db');
+    const s1 = new ClipLedgerStore(path);
+    s1.setSetting('privateMode', 'true');
+    s1.close();
+    const s2 = new ClipLedgerStore(path);
+    expect(s2.getSetting('privateMode')).toBe('true');
+    s2.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+});
