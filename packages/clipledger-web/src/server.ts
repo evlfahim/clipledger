@@ -173,7 +173,7 @@ export function startWebServer(opts: WebServerOptions = {}): Promise<{ server: S
 // CLI entry point
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const port = parseInt(process.env.PORT ?? '0', 10) || 0;
+  const port = parseInt(process.env.PORT ?? '4173', 10) || 4173;
   const host = process.env.HOST ?? '127.0.0.1';
   const dbPath = process.env.CLIPLEDGER_DB ?? ':memory:';
   startWebServer({ dbPath, port, host }).then(({ port, server }) => {
