@@ -44,6 +44,22 @@ function rowToEntry(r: Row): Entry {
   };
 }
 
+export interface ListOptions {
+  limit?: number;
+  offset?: number;
+  /** Filter by pinned state. */
+  pinned?: boolean;
+  /** Filter by expiry state (true = expired, false = not expired). */
+  expired?: boolean;
+  /** Filter by source app (case-insensitive exact match). */
+  source?: string;
+}
+
+export interface SearchOptions extends ListOptions {
+  /** Regex pattern (case-insensitive). Matches content, source, windowTitle and url. */
+  pattern: string;
+}
+
 export interface AddEntryOptions {
   /** When true (default), an identical content+type entry is not re-inserted; the existing entry is returned. */
   dedupe?: boolean;
@@ -107,13 +123,49 @@ export class ClipLedgerStore {
     return row ? rowToEntry(row) : null;
   }
 
-  list(opts: { limit?: number; offset?: number } = {}): Entry[] {
+  private buildWhere(opts: ListOptions, now: number): { where: string; params: unknown[] } {
+    const clauses: string[] = [];
+    const params: unknown[] = [];
+    if (opts.pinned != null) { clauses.push('pinned = ?'); params.push(opts.pinned ? 1 : 0); }
+    if (opts.expired != null) {
+      if (opts.expired) { clauses.push('expires_at IS NOT NULL AND expires_at <= ?'); params.push(now); }
+      else { clauses.push('(expires_at IS NULL OR expires_at > ?)'); params.push(now); }
+    }
+    if (opts.source != null) { clauses.push('source IS NOT NULL AND lower(source) = lower(?)'); params.push(opts.source); }
+    return { where: clauses.length ? 'WHERE ' + clauses.join(' AND ') : '', params };
+  }
+
+  list(opts: ListOptions = {}, now = Date.now()): Entry[] {
     const limit = opts.limit ?? 100;
     const offset = opts.offset ?? 0;
+    const { where, params } = this.buildWhere(opts, now);
     const rows = this.db.prepare(
-      'SELECT * FROM entries ORDER BY timestamp DESC LIMIT ? OFFSET ?'
-    ).all(limit, offset) as Row[];
+      `SELECT * FROM entries ${where} ORDER BY timestamp DESC LIMIT ? OFFSET ?`
+    ).all(...params, limit, offset) as Row[];
     return rows.map(rowToEntry);
+  }
+
+  search(pattern: string, opts: Omit<ListOptions, 'pattern'> = {}, now = Date.now()): Entry[] {
+    if (!pattern) return this.list(opts, now);
+    let re: RegExp;
+    try {
+      re = new RegExp(pattern, 'i');
+    } catch (err) {
+      throw new Error(`Invalid regex pattern: ${(err as Error).message}`);
+    }
+    const { where, params } = this.buildWhere(opts, now);
+    const rows = this.db.prepare(
+      `SELECT * FROM entries ${where} ORDER BY timestamp DESC`
+    ).all(...params) as Row[];
+    const matched = rows.filter(r =>
+      re.test(r.content) ||
+      (r.source != null && re.test(r.source)) ||
+      (r.window_title != null && re.test(r.window_title)) ||
+      (r.url != null && re.test(r.url))
+    );
+    const offset = opts.offset ?? 0;
+    const limit = opts.limit ?? 100;
+    return matched.slice(offset, offset + limit).map(rowToEntry);
   }
 
   pinEntry(id: string, pinned = true): Entry | null {

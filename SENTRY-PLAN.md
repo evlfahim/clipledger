@@ -32,7 +32,7 @@ Core logic lives in a framework-agnostic TypeScript package (clipledger-core) wi
 - [x] 2. Implement core data model (Entry: id, content, type, source, url, timestamp, pinned, expiresAt) and SQLite persistence with tests
 - [x] 3. Implement capture/ingest API: addEntry with provenance (source app, window title, URL) and dedupe logic
 - [x] 4. Implement pin/unpin and expiry logic (TTL per entry, purge command) with tests
-- [ ] 5. Implement search (case-insensitive regex) and list/filter (pinned, expired, by source) with tests
+- [x] 5. Implement search (case-insensitive regex) and list/filter (pinned, expired, by source) with tests
 - [ ] 6. Implement private mode and sensitive-content masking (regex for tokens/passwords) with tests
 - [ ] 7. Build CLI: clipledger add/list/search/pin/expire/export commands, verified with a sample entry
 - [ ] 8. Build local web UI: searchable history panel, pin toggle, expiry badges, provenance display, re-paste button

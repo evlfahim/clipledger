@@ -168,3 +168,55 @@ describe('pin/unpin and expiry', () => {
     expect(store.getEntry(pinnedStale.id)).not.toBeNull();
   });
 });
+
+describe('search and filters', () => {
+  let dir: string;
+  let store: ClipLedgerStore;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'clipledger-'));
+    store = new ClipLedgerStore(join(dir, 'test.db'));
+  });
+
+  afterEach(() => {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('searches content case-insensitively with regex', () => {
+    store.addEntry({ content: 'Hello World', dedupe: false });
+    store.addEntry({ content: 'goodbye', dedupe: false });
+    expect(store.search('hello').length).toBe(1);
+    expect(store.search('^good', { limit: 10 }).length).toBe(1);
+    expect(store.search('(hello|goodbye)').length).toBe(2);
+  });
+
+  it('searches source, windowTitle and url', () => {
+    store.addEntry({ content: 'a', source: 'Chrome', windowTitle: 'Docs', url: 'https://x.com/a', dedupe: false });
+    store.addEntry({ content: 'b', source: 'Terminal', dedupe: false });
+    expect(store.search('chrome').length).toBe(1);
+    expect(store.search('docs').length).toBe(1);
+    expect(store.search('x\\.com').length).toBe(1);
+  });
+
+  it('throws on invalid regex', () => {
+    expect(() => store.search('(')).toThrow(/Invalid regex/);
+  });
+
+  it('filters by pinned, expired and source', () => {
+    const now = Date.now();
+    store.addEntry({ content: 'pinned', pinned: true, expiresAt: now - 1000, dedupe: false });
+    store.addEntry({ content: 'stale', expiresAt: now - 1000, dedupe: false });
+    store.addEntry({ content: 'fresh', expiresAt: now + 10000, source: 'AppA', dedupe: false });
+    expect(store.list({ pinned: true }).map(e => e.content)).toEqual(['pinned']);
+    expect(store.list({ expired: true }).map(e => e.content).sort()).toEqual(['pinned', 'stale']);
+    expect(store.list({ expired: false }).map(e => e.content)).toEqual(['fresh']);
+    expect(store.list({ source: 'appa' }).map(e => e.content)).toEqual(['fresh']);
+  });
+
+  it('search respects filters and limit/offset', () => {
+    for (let i = 0; i < 5; i++) store.addEntry({ content: `item${i}`, timestamp: i, dedupe: false });
+    expect(store.search('item', { limit: 2 }).length).toBe(2);
+    expect(store.search('item', { offset: 4 }).length).toBe(1);
+  });
+});
