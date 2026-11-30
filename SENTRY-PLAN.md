@@ -34,7 +34,7 @@ Core logic lives in a framework-agnostic TypeScript package (clipledger-core) wi
 - [x] 4. Implement pin/unpin and expiry logic (TTL per entry, purge command) with tests
 - [x] 5. Implement search (case-insensitive regex) and list/filter (pinned, expired, by source) with tests
 - [x] 6. Implement private mode and sensitive-content masking (regex for tokens/passwords) with tests
-- [ ] 7. Build CLI: clipledger add/list/search/pin/expire/export commands, verified with a sample entry
+- [x] 7. Build CLI: clipledger add/list/search/pin/expire/export commands, verified with a sample entry
 - [ ] 8. Build local web UI: searchable history panel, pin toggle, expiry badges, provenance display, re-paste button
 - [ ] 9. Add export/import (JSON) and a demo seed script; verify round-trip
 - [ ] 10. Write README: how to install, run CLI and web UI, how to use as a library, and how to wrap as a browser extension (Manifest V3 popup + content script calling clipledger-core)
