@@ -1,9 +1,28 @@
 export const VERSION = '0.1.0';
 
+export type { Entry, NewEntry, EntryType } from './types.js';
+export { ClipLedgerStore } from './store.js';
+
+import { ClipLedgerStore } from './store.js';
+import type { Entry, NewEntry } from './types.js';
+
 export interface ClipLedgerCore {
   readonly version: string;
+  addEntry(input: NewEntry): Entry;
+  list(opts?: { limit?: number; offset?: number }): Entry[];
+  getEntry(id: string): Entry | null;
+  deleteEntry(id: string): boolean;
+  close(): void;
 }
 
-export function createCore(): ClipLedgerCore {
-  return { version: VERSION };
+export function createCore(dbPath = ':memory:'): ClipLedgerCore {
+  const store = new ClipLedgerStore(dbPath);
+  return {
+    version: VERSION,
+    addEntry: (input) => store.addEntry(input),
+    list: (opts) => store.list(opts),
+    getEntry: (id) => store.getEntry(id),
+    deleteEntry: (id) => store.deleteEntry(id),
+    close: () => store.close(),
+  };
 }
