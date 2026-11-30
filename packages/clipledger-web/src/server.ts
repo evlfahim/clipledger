@@ -158,7 +158,7 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, co
 
 export function startWebServer(opts: WebServerOptions = {}): Promise<{ server: Server; core: ClipLedgerCore; port: number }> {
   const { server, core } = createWebServer(opts);
-  const port = opts.port ?? 0;
+  const port = opts.port ?? 4173;
   const host = opts.host ?? '127.0.0.1';
   return new Promise((resolve, reject) => {
     server.once('error', reject);

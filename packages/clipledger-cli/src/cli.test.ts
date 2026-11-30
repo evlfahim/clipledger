@@ -64,3 +64,18 @@ describe('clipledger CLI', () => {
     expect(parsed.entries[0].content).toBe('export me');
   });
 });
+
+describe('list --json shape', () => {
+  it('emits {entries, privateMode}', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'clipledger-json-'));
+    const db = join(dir, 't.db');
+    const env = { ...process.env, CLIPLEDGER_DB: db };
+    const cli = join(fileURLToPath(import.meta.url), '..', '..', 'dist', 'cli.js');
+    execFileSync(process.execPath, [cli, 'add', 'json shape'], { env, encoding: 'utf8' });
+    const out = execFileSync(process.execPath, [cli, 'list', '--json'], { env, encoding: 'utf8' });
+    const parsed = JSON.parse(out);
+    expect(Array.isArray(parsed.entries)).toBe(true);
+    expect(parsed.privateMode).toBe(false);
+    rmSync(dir, { recursive: true, force: true });
+  });
+});

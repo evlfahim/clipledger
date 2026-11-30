@@ -41,8 +41,8 @@ function printEntry(e: Entry): void {
   console.log(`  ${e.content.length > 200 ? e.content.slice(0, 200) + '…' : e.content}`);
 }
 
-function printJson(entries: Entry[]): void {
-  console.log(JSON.stringify(entries, null, 2));
+function printJson(entries: Entry[], core: ReturnType<typeof createCore>): void {
+  console.log(JSON.stringify({ entries, privateMode: core.isPrivateMode() }, null, 2));
 }
 
 function usage(): void {
@@ -112,7 +112,7 @@ async function main(): Promise<void> {
         if (typeof flags.limit === 'string') opts.limit = Number(flags.limit);
         if (typeof flags.offset === 'string') opts.offset = Number(flags.offset);
         const entries = core.list(opts as never);
-        if (flags.json === true) printJson(entries);
+        if (flags.json === true) printJson(entries, core);
         else if (entries.length === 0) console.log('(no entries)');
         else entries.forEach(printEntry);
         return;
@@ -126,7 +126,7 @@ async function main(): Promise<void> {
         if (typeof flags.source === 'string') opts.source = flags.source;
         if (typeof flags.limit === 'string') opts.limit = Number(flags.limit);
         const entries = core.search(pattern, opts as never);
-        if (flags.json === true) printJson(entries);
+        if (flags.json === true) printJson(entries, core);
         else if (entries.length === 0) console.log('(no matches)');
         else entries.forEach(printEntry);
         return;
