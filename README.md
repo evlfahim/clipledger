@@ -1,8 +1,25 @@
 # ClipLedger
 
-Offline-first clipboard history that records not just **what** you copied but **where it came from** — with pinned snippets, per-entry expiry and provenance. Better than clipboard managers by showing the source app, window title and URL behind every entry.
+**Offline-first clipboard history that records not just *what* you copied but *where it came from* — with pinned snippets, per-entry expiry and provenance.**
+
+![ClipLedger desktop](docs/screenshots/desktop.png)
+
+![ClipLedger mobile](docs/screenshots/mobile.png)
 
 Fully offline: local SQLite storage, no paid services, no network required.
+
+## Why ClipLedger?
+
+Most clipboard managers store a pile of snippets and forget the rest. ClipLedger keeps the **provenance** — source app, window title, URL, timestamp — alongside every entry, and gives you lifecycle control with pins and expiry.
+
+| | ClipLedger | GNOME Clipboard History / Ringboard | SyncClipboard | TieZ Clipboard | Windows 11 Clipboard History for Linux |
+|---|---|---|---|---|---|
+| Provenance (source app / window / URL) | ✅ | ❌ | ⚠️ weak | ❌ | ❌ |
+| Per-entry expiry (TTL) | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Pinned snippets | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| Search (regex) | ✅ | ⚠️ | ✅ | ✅ | ⚠️ |
+| Private mode / masking | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Offline-first, local store | ✅ | ✅ | ⚠️ sync-heavy | ✅ | ✅ |
 
 ## Features
 
@@ -133,9 +150,16 @@ core.close();
 
 Core API: `addEntry`, `list`, `search`, `getEntry`, `deleteEntry`, `pinEntry`, `setExpiry`, `isExpired`, `purgeExpired`, `exportAll`, `importAll`, `setPrivateMode`, `isPrivateMode`, `close`.
 
-## Browser extension (planned)
+## Tests
 
-ClipLedger is designed to be wrapped as a Manifest V3 browser extension:
+```bash
+npm test            # run all tests (core + cli + web)
+npm run typecheck   # typecheck all packages
+```
+
+## Becoming a plugin
+
+ClipLedger is designed to be wrapped as a **Manifest V3 browser extension** (or a desktop tray app):
 
 - **Popup** (`popup.html` + `popup.js`) — a small searchable list calling `clipledger-core` (bundled via esbuild/rollup) or the local web UI's HTTP API.
 - **Content script** — captures `navigator.clipboard` / `document.title` / `location.href` and posts entries to the core (or to the local server).
