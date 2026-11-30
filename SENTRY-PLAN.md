@@ -38,3 +38,7 @@ Core logic lives in a framework-agnostic TypeScript package (clipledger-core) wi
 - [x] 8. Build local web UI: searchable history panel, pin toggle, expiry badges, provenance display, re-paste button
 - [x] 9. Add export/import (JSON) and a demo seed script; verify round-trip
 - [x] 10. Write README: how to install, run CLI and web UI, how to use as a library, and how to wrap as a browser extension (Manifest V3 popup + content script calling clipledger-core)
+- [ ] 11. Persist privateMode in the SQLite store (e.g. a settings table) so CLI invocations share it
+- [ ] 12. Make web server default port 4173 in startWebServer() and align CLI list --json shape with the web API
+- [ ] 13. Return 400 with clean messages for invalid regex/JSON/negative ttlMs and validate list --limit
+- [ ] 14. Error cleanly on expire with missing id and handle EADDRINUSE with a readable message
