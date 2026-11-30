@@ -55,6 +55,7 @@ Usage:
   clipledger pin <id> | clipledger unpin <id>
   clipledger expire [--purge] | clipledger expire <id> --ttl MS | clipledger expire <id> --clear
   clipledger export [--file PATH]
+  clipledger import <file> [--no-dedupe]
   clipledger delete <id>
   clipledger private [on|off]
 
@@ -165,15 +166,25 @@ async function main(): Promise<void> {
         return;
       }
       case 'export': {
-        const entries = core.list({ limit: 100000 });
-        const payload = JSON.stringify({ version: 1, exportedAt: Date.now(), entries }, null, 2);
+        const payload = JSON.stringify(core.exportAll(), null, 2);
         if (typeof flags.file === 'string') {
           const { writeFileSync } = await import('node:fs');
           writeFileSync(flags.file, payload);
-          console.log(`exported ${entries.length} entries to ${flags.file}`);
+          console.log(`exported ${JSON.parse(payload).entries.length} entries to ${flags.file}`);
         } else {
           console.log(payload);
         }
+        return;
+      }
+      case 'import': {
+        const file = positional[0] ?? (typeof flags.file === 'string' ? flags.file : undefined);
+        if (!file) { console.error('import: file required'); process.exitCode = 1; return; }
+        const { readFileSync } = await import('node:fs');
+        let payload: unknown;
+        try { payload = JSON.parse(readFileSync(file, 'utf8')); }
+        catch (err) { console.error(`import: invalid JSON: ${(err as Error).message}`); process.exitCode = 1; return; }
+        const res = core.importAll(payload as never, { dedupe: flags['no-dedupe'] !== true });
+        console.log(`imported ${res.imported} entries (${res.skipped} skipped)`);
         return;
       }
       case 'delete': {

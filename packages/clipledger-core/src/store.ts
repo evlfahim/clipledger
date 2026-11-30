@@ -201,7 +201,58 @@ export class ClipLedgerStore {
     return res.changes > 0;
   }
 
+  exportAll(): ExportPayload {
+    return { version: 1, exportedAt: Date.now(), entries: this.list({ limit: 100000 }) };
+  }
+
+  importAll(payload: ExportPayload | Entry[], opts: { dedupe?: boolean } = {}): ImportResult {
+    const entries = Array.isArray(payload) ? payload : payload?.entries;
+    if (!Array.isArray(entries)) throw new Error('Invalid import payload: expected { entries: [...] } or an array');
+    const dedupe = opts.dedupe ?? true;
+    let imported = 0, skipped = 0;
+    const insert = this.db.prepare(
+      `INSERT INTO entries (id, content, type, source, window_title, url, timestamp, pinned, expires_at)
+       VALUES (@id, @content, @type, @source, @windowTitle, @url, @timestamp, @pinned, @expiresAt)`
+    );
+    const tx = this.db.transaction((list: Entry[]) => {
+      for (const e of list) {
+        if (!e || typeof e.content !== 'string' || !e.content) { skipped++; continue; }
+        if (dedupe) {
+          const existing = this.db.prepare(
+            'SELECT id FROM entries WHERE content = ? AND type = ? LIMIT 1'
+          ).get(e.content, e.type ?? 'text') as { id: string } | undefined;
+          if (existing) { skipped++; continue; }
+        }
+        insert.run({
+          id: e.id ?? randomUUID(),
+          content: e.content,
+          type: e.type ?? 'text',
+          source: e.source ?? null,
+          windowTitle: e.windowTitle ?? null,
+          url: e.url ?? null,
+          timestamp: e.timestamp ?? Date.now(),
+          pinned: e.pinned ? 1 : 0,
+          expiresAt: e.expiresAt ?? null,
+        });
+        imported++;
+      }
+    });
+    tx(entries);
+    return { imported, skipped };
+  }
+
   close(): void {
     this.db.close();
   }
+}
+
+export interface ExportPayload {
+  version: number;
+  exportedAt: number;
+  entries: Entry[];
+}
+
+export interface ImportResult {
+  imported: number;
+  skipped: number;
 }

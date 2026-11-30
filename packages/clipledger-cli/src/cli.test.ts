@@ -44,6 +44,18 @@ describe('clipledger CLI', () => {
     expect(run(['unpin', id])).toContain('unpinned');
   });
 
+  it('import round-trips an export file', () => {
+    const { writeFileSync } = require('node:fs') as typeof import('node:fs');
+    run(['add', 'roundtrip me', '--source', 'editor']);
+    const file = join(dir, 'export.json');
+    run(['export', '--file', file]);
+    // fresh db
+    const db2 = join(dir, 'fresh.db');
+    execFileSync(process.execPath, [cli, 'import', file, '--db', db2], { encoding: 'utf8' });
+    const list = execFileSync(process.execPath, [cli, 'list', '--db', db2], { encoding: 'utf8' });
+    expect(list).toContain('roundtrip me');
+  });
+
   it('export emits JSON with entries', () => {
     run(['add', 'export me']);
     const out = run(['export']);

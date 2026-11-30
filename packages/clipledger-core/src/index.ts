@@ -3,12 +3,13 @@ export const VERSION = '0.1.0';
 export type { Entry, NewEntry, EntryType } from './types.js';
 export { maskSensitive, isSensitive } from './masking.js';
 export { ClipLedgerStore } from './store.js';
+export type { ExportPayload, ImportResult } from './store.js';
 export type { AddEntryOptions, ListOptions, SearchOptions } from './store.js';
 
 import { ClipLedgerStore } from './store.js';
 import type { AddEntryOptions } from './store.js';
 import type { Entry, NewEntry } from './types.js';
-import type { ListOptions, SearchOptions } from './store.js';
+import type { ListOptions, SearchOptions, ExportPayload, ImportResult } from './store.js';
 import { maskSensitive } from './masking.js';
 
 export interface ClipLedgerCore {
@@ -22,6 +23,8 @@ export interface ClipLedgerCore {
   setExpiry(id: string, expiresAt: number | null): Entry | null;
   isExpired(entry: Entry, now?: number): boolean;
   purgeExpired(now?: number): string[];
+  exportAll(): ExportPayload;
+  importAll(payload: ExportPayload | Entry[], opts?: { dedupe?: boolean }): ImportResult;
   setPrivateMode(enabled: boolean): void;
   isPrivateMode(): boolean;
   close(): void;
@@ -43,6 +46,8 @@ export function createCore(dbPath = ':memory:'): ClipLedgerCore {
     setExpiry: (id, expiresAt) => { const e = store.setExpiry(id, expiresAt); return e ? mask(e) : null; },
     isExpired: (entry, now) => store.isExpired(entry, now),
     purgeExpired: (now) => store.purgeExpired(now),
+    exportAll: () => { const p = store.exportAll(); return { ...p, entries: maskAll(p.entries) }; },
+    importAll: (payload, opts) => store.importAll(payload, opts),
     setPrivateMode: (enabled) => { privateMode = enabled; },
     isPrivateMode: () => privateMode,
     close: () => store.close(),
